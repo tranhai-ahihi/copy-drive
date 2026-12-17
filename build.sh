@@ -16,7 +16,10 @@ for arch in arm64 x86_64; do
   swiftc -swift-version 5 -O -parse-as-library -target $arch-apple-macos14.0 Sources/*.swift -o "$T/$arch"
 done
 lipo -create "$T/arm64" "$T/x86_64" -output "$A/Contents/MacOS/CopyDrive"
-swift make-icon.swift "$T/i.iconset"
+for pt in 16 32 128 256 512; do
+  sips -z $pt $pt icon/AppIcon.png --out "$T/i.iconset/icon_${pt}x${pt}.png" >/dev/null
+  sips -z $((pt*2)) $((pt*2)) icon/AppIcon.png --out "$T/i.iconset/icon_${pt}x${pt}@2x.png" >/dev/null
+done
 iconutil -c icns "$T/i.iconset" -o "$A/Contents/Resources/AppIcon.icns"
 if [ "$MODE" = public ]; then OUT="dist/public"
 else
