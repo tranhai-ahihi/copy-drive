@@ -14,11 +14,12 @@ P="dist/public"
 [ "$(ls "$P/Copy Drive.app/Contents/Resources")" = AppIcon.icns ] || { echo "Bản công khai có file lạ, dừng."; exit 1; }
 git add -A
 if git ls-files | grep -E '^private/|oauth-client.*\.json|client_secret' || git grep --cached -nE 'GOCSPX-[A-Za-z0-9_-]{10}'; then echo "Có mã bí mật trong code, dừng."; exit 1; fi
-rm -f "$P/CopyDrive.zip" "dist/Copy Drive - noi bo.zip"
+rm -f "$P/CopyDrive.zip"
 ditto -c -k --keepParent "$P/Copy Drive.app" "$P/CopyDrive.zip"
-ditto -c -k --keepParent "Copy Drive.app" "dist/Copy Drive - noi bo.zip"
+./make-dmg.sh "$P/Copy Drive.app" "$P/CopyDrive.dmg"
+./make-dmg.sh "Copy Drive.app" "dist/Copy Drive - noi bo.dmg"
 printf '{"version":"%s","sha256":"%s"}\n' "$V" "$(shasum -a 256 "$P/CopyDrive.zip" | cut -d' ' -f1)" > "$P/update.json"
 git diff --cached --quiet || git commit -m "Bản $V" -m "$NOTES"
 git push origin HEAD
-gh release create "v$V" "$P/CopyDrive.zip" "$P/update.json" --repo "$R" --target "$(git rev-parse HEAD)" --title "Copy Drive $V" --notes "$NOTES"
-echo "Đã phát hành $V. Người mới cài thì gửi: dist/Copy Drive - noi bo.zip"
+gh release create "v$V" "$P/CopyDrive.zip" "$P/CopyDrive.dmg" "$P/update.json" --repo "$R" --target "$(git rev-parse HEAD)" --title "Copy Drive $V" --notes "$NOTES"
+echo "Đã phát hành $V. Người mới cài thì gửi: dist/Copy Drive - noi bo.dmg"

@@ -5,3 +5,4 @@ dist/
 .DS_Store
 client_secret*
 oauth-client*.json
+*.dmg

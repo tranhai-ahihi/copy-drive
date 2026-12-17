@@ -4,7 +4,7 @@ App macOS copy folder Google Drive sang Google Drive khác. Việc copy chạy t
 
 Ý tưởng từ notebook Colab [Copy-Folder-Google-Drive-to-Google-Drive](https://github.com/nqthaivl/Copy-Folder-Google-Drive-to-Google-Drive); app này viết lại từ đầu bằng SwiftUI.
 
-Đây là công cụ nội bộ của Eventus Production, chỉ nhận tài khoản `@eventusproduction.com`. Bản tải ở mục Releases dùng để app tự cập nhật và không kèm mã Google. Người mới cài lần đầu thì xin bản nội bộ.
+Đây là công cụ nội bộ của Eventus Production, chỉ nhận tài khoản `@eventusproduction.com`. Bản tải ở mục Releases (DMG và zip) không kèm mã Google nên chưa đăng nhập được ngay. Người trong công ty cài lần đầu thì xin DMG nội bộ, các lần sau app tự cập nhật.
 
 ## Cho người phát triển
 
