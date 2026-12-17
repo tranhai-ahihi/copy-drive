@@ -1,0 +1,7 @@
+private/
+dist/
+*.app
+*.zip
+.DS_Store
+client_secret*
+oauth-client*.json
