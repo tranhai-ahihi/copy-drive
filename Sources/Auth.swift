@@ -4,11 +4,7 @@ import Foundation
 import Network
 import Security
 
-struct Credentials: Codable, Sendable {
-    var clientId: String
-    var clientSecret: String
-    var refreshToken: String?
-
+extension Credentials {
     /// Mã nhúng sẵn trong app lúc build (nếu có), để người dùng chỉ cần đăng nhập.
     static let bundled: Credentials? = PrivateFiles.read("oauth-client.json").flatMap { try? fromGoogleJSON($0) }
 

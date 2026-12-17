@@ -22,7 +22,7 @@ struct LogLine: Identifiable { let id: Int; let kind: LogKind; let text: String 
 @MainActor
 final class Model: ObservableObject {
     @Published var creds: Credentials?
-    @Published var email = ""
+    var email: String { creds?.email ?? "" }
     @Published var signingIn = false
     @Published var error: String?
 
@@ -51,6 +51,7 @@ final class Model: ObservableObject {
 
     init() {
         Keychain.receive()
+        _ = PrivateFiles.read("allowed-emails.txt")   // chép ra ngoài để bản cập nhật sau còn dùng
         let saved = Keychain.load()
         // App có mã nhúng sẵn thì luôn dùng mã đó; phiên đăng nhập của mã khác không xài lại được.
         if let b = Credentials.bundled, saved?.clientId != b.clientId { creds = b } else { creds = saved }
@@ -88,7 +89,13 @@ final class Model: ObservableObject {
         let d = DriveClient { try await source.token(force: $0) }
         drive = d
         Task {
-            do { email = try await d.accountEmail() } catch { self.error = error.localizedDescription }
+            do {
+                let who = try await d.accountEmail()
+                guard drive === d, var c = self.creds, c.email != who else { return }
+                c.email = who
+                try Keychain.save(c)
+                self.creds = c
+            } catch { if drive === d { self.error = error.localizedDescription } }
         }
     }
 
@@ -107,13 +114,16 @@ final class Model: ObservableObject {
         error = nil
         signInJob = Task {
             do {
-                let c = try await OAuth.signIn(creds)
-                let source = TokenSource(c)
+                let new = try await OAuth.signIn(creds)
+                let source = TokenSource(new)
                 let who = try await DriveClient { try await source.token(force: $0) }.accountEmail()
                 let extra = PrivateFiles.read("allowed-emails.txt").map { String(decoding: $0, as: UTF8.self) } ?? ""
                 guard AllowedAccounts.contains(who, emails: extra.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)) else {
                     throw AppError("\(who) không được dùng app này. Đăng nhập bằng mail công ty @\(AllowedAccounts.domains[0]).")
                 }
+                guard var c = self.creds, let token = new.refreshToken else { return }
+                if c.email == nil, c.refreshToken != nil, let drive { c.email = try await drive.accountEmail() }
+                c.use(who, token: token)
                 try Keychain.save(c)
                 self.creds = c
                 connect()
@@ -125,20 +135,24 @@ final class Model: ObservableObject {
     func cancelSignIn() { signInJob?.cancel() }
 
     func signOut() {
-        guard var c = creds else { return }
-        c.refreshToken = nil
+        change { $0.signOutCurrent() }
+    }
+    func switchTo(_ email: String) { change { $0.switchTo(email) } }
+
+    private func change(_ edit: (inout Credentials) -> Void) {
+        guard !running, !signingIn, var c = creds else { return }
+        edit(&c)
         do { try Keychain.save(c) } catch { self.error = error.localizedDescription; return }
         creds = c
-        email = ""
         error = nil
-        drive = nil
+        connect()
     }
 
-    func removeClient() { Keychain.clear(); creds = Credentials.bundled; email = ""; error = nil; drive = nil }
+    func removeClient() { Keychain.clear(); creds = Credentials.bundled; error = nil; drive = nil }
 
     func start() {
         error = nil
-        guard let drive else { return }
+        guard let drive, !signingIn else { return }
         guard let src = DriveLink.parse(source) else { error = "Link nguồn không đúng. Dán link folder hoặc file Google Drive."; return }
         let blank = dest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard let dst = blank ? DriveLink(id: "root") : DriveLink.parse(dest) else {
@@ -286,13 +300,18 @@ struct CopyView: View {
             .disabled(m.running)
 
             HStack {
-                Text(m.email.isEmpty ? "Đã đăng nhập" : m.email).foregroundStyle(.secondary)
-                Button("Đăng xuất") { m.signOut() }.buttonStyle(.link).disabled(m.running)
+                if m.signingIn {
+                    ProgressView().controlSize(.small)
+                    Text("Đang chờ đăng nhập trên trình duyệt…").foregroundStyle(.secondary)
+                    Button("Huỷ") { m.cancelSignIn() }
+                } else {
+                    accountMenu
+                }
                 Spacer()
                 if m.running { Button("Dừng") { m.stop() }.controlSize(.large) }
                 else {
                     Button("Bắt đầu copy") { m.start() }.buttonStyle(.borderedProminent).controlSize(.large)
-                        .keyboardShortcut(.defaultAction).disabled(m.source.isEmpty)
+                        .keyboardShortcut(.defaultAction).disabled(m.source.isEmpty || m.signingIn)
                 }
             }
             .padding(.horizontal, 20).padding(.bottom, 14)
@@ -300,6 +319,20 @@ struct CopyView: View {
             status.padding(.horizontal, 20).padding(.vertical, 12)
             logList
         }
+    }
+
+    private var accountMenu: some View {
+        Menu {
+            ForEach(m.creds?.emails ?? [], id: \.self) { e in
+                Toggle(e, isOn: Binding(get: { e == m.email }, set: { _ in m.switchTo(e) }))
+            }
+            Divider()
+            Button("Thêm tài khoản…") { m.signIn() }
+            Button("Đăng xuất \(m.email)") { m.signOut() }
+        } label: {
+            Label(m.email.isEmpty ? "Đã đăng nhập" : m.email, systemImage: "person.crop.circle")
+        }
+        .fixedSize().disabled(m.running).help("Chuyển hoặc thêm tài khoản Google")
     }
 
     private var status: some View {

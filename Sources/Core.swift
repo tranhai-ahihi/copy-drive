@@ -101,6 +101,40 @@ enum AllowedAccounts {
     }
 }
 
+/// Mã của app và các tài khoản đã đăng nhập. `refreshToken`/`email` là tài khoản đang dùng.
+/// Bản 1.2 trở về trước chỉ lưu `refreshToken`, nên `email` và `others` có thể thiếu.
+struct Credentials: Codable, Sendable {
+    struct Account: Codable, Sendable { var email: String; var refreshToken: String }
+    var clientId: String
+    var clientSecret: String
+    var refreshToken: String?
+    var email: String?
+    var others: [Account]?
+
+    var emails: [String] { ((email.map { [$0] } ?? []) + (others ?? []).map(\.email)).sorted() }
+
+    /// Thêm (hoặc đăng nhập lại) một tài khoản và chuyển sang nó.
+    mutating func use(_ newEmail: String, token: String) {
+        var rest = others ?? []
+        if let email, let refreshToken { rest.append(Account(email: email, refreshToken: refreshToken)) }
+        rest.removeAll { $0.email == newEmail }
+        others = rest
+        email = newEmail
+        refreshToken = token
+    }
+    mutating func switchTo(_ target: String) {
+        guard target != email, let a = others?.first(where: { $0.email == target }) else { return }
+        use(a.email, token: a.refreshToken)
+    }
+    /// Đăng xuất tài khoản đang dùng, chuyển sang tài khoản còn lại nếu có.
+    mutating func signOutCurrent() {
+        let next = others?.first
+        email = next?.email
+        refreshToken = next?.refreshToken
+        others = others.map { Array($0.dropFirst()) }
+    }
+}
+
 // MARK: - Drive API
 
 final class DriveClient: Sendable {
