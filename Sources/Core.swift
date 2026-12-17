@@ -7,7 +7,7 @@ let shortcutMime = "application/vnd.google-apps.shortcut"
 
 struct DriveItem: Decodable, Sendable {
     struct Shortcut: Decodable, Sendable { var targetId: String? }
-    struct Capabilities: Decodable, Sendable { var canCopy: Bool? }
+    struct Capabilities: Decodable, Sendable { var canCopy: Bool?; var canAddChildren: Bool? }
     var id: String
     var name: String
     var mimeType: String
@@ -141,7 +141,7 @@ final class DriveClient: Sendable {
     let token: @Sendable (_ forceRefresh: Bool) async throws -> String
     let session: URLSession
     let retryBase: Double
-    private static let itemFields = "id,name,mimeType,size,md5Checksum,createdTime,shortcutDetails(targetId),capabilities(canCopy)"
+    private static let itemFields = "id,name,mimeType,size,md5Checksum,createdTime,shortcutDetails(targetId),capabilities(canCopy,canAddChildren)"
 
     init(session: URLSession? = nil, retryBase: Double = 1, token: @escaping @Sendable (Bool) async throws -> String) {
         self.token = token
