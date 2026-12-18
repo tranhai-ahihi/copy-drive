@@ -10,8 +10,9 @@ echo "$V" > VERSION
 ./build.sh public
 ./build.sh
 P="dist/public"
-# Chặn lộ mã: bản công khai và code đẩy lên không được có mã Google hay file riêng.
-[ "$(ls "$P/Copy Drive.app/Contents/Resources")" = AppIcon.icns ] || { echo "Bản công khai có file lạ, dừng."; exit 1; }
+# Bản công khai có mã Google để tải về là đăng nhập được, nhưng không có mail riêng.
+# Code đẩy lên GitHub thì không được có mã Google hay file riêng.
+[ "$(ls "$P/Copy Drive.app/Contents/Resources" | tr '\n' ' ')" = "AppIcon.icns oauth-client.json " ] || { echo "Bản công khai có file lạ, dừng."; exit 1; }
 git add -A
 if git ls-files | grep -E '^private/|oauth-client.*\.json|client_secret' || git grep --cached -nE 'GOCSPX-[A-Za-z0-9_-]{10}'; then echo "Có mã bí mật trong code, dừng."; exit 1; fi
 rm -f "$P/CopyDrive.zip"

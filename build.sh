@@ -1,6 +1,6 @@
 #!/bin/bash
 # ./build.sh         bản nội bộ, có sẵn mã Google trong private/ -> "Copy Drive.app"
-# ./build.sh public  bản đưa lên GitHub, không kèm gì trong private/ -> "dist/public/Copy Drive.app"
+# ./build.sh public  bản đưa lên GitHub, có mã Google nhưng không có mail riêng -> "dist/public/Copy Drive.app"
 # ./build.sh test    chạy test với Google Drive giả
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,13 +21,13 @@ for pt in 16 32 128 256 512; do
   sips -z $((pt*2)) $((pt*2)) icon/AppIcon.png --out "$T/i.iconset/icon_${pt}x${pt}@2x.png" >/dev/null
 done
 iconutil -c icns "$T/i.iconset" -o "$A/Contents/Resources/AppIcon.icns"
+if [ -f private/oauth-client.json ]; then
+  plutil -extract installed.client_id raw private/oauth-client.json >/dev/null || { echo "oauth-client.json không phải loại Desktop app"; exit 1; }
+  install -m 644 private/oauth-client.json "$A/Contents/Resources/"; echo "Đã nhúng mã Google"
+else echo "Chưa có private/oauth-client.json: app sẽ hỏi file JSON khi mở"; fi
 if [ "$MODE" = public ]; then OUT="dist/public"
 else
   OUT="${OUT:-.}"
-  if [ -f private/oauth-client.json ]; then
-    plutil -extract installed.client_id raw private/oauth-client.json >/dev/null || { echo "oauth-client.json không phải loại Desktop app"; exit 1; }
-    install -m 644 private/oauth-client.json "$A/Contents/Resources/"; echo "Đã nhúng mã Google"
-  else echo "Chưa có private/oauth-client.json: app sẽ hỏi file JSON khi mở"; fi
   [ ! -f private/allowed-emails.txt ] || install -m 644 private/allowed-emails.txt "$A/Contents/Resources/"
 fi
 cat > "$A/Contents/Info.plist" <<P

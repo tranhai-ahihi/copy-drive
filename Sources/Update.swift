@@ -3,7 +3,7 @@ import CryptoKit
 import Foundation
 import Security
 
-/// File riêng (mã Google, mail được phép) nằm trong bản cài gửi nội bộ, không có trong bản tải từ GitHub.
+/// File riêng: mã Google có trong mọi bản cài; danh sách mail lẻ được phép chỉ có trong bản cài nội bộ.
 /// Lần đầu mở, app chép ra Application Support để các bản cập nhật sau vẫn dùng được.
 enum PrivateFiles {
     static let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
